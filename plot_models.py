@@ -4,7 +4,7 @@ import matplotlib.pyplot as plt
 
 
 sitenames={'KSCO':'Kennedy Scrub Oak','NDFF':'Nevada Desert','ORNL':'ORNL Sweetgum','DUKE':'Duke Pine',
-            'RHIN':'Rhinelander Aspen','PHAC':'Wyoming Prairie'}
+            'RHIN':'Rhinelander Aspen','PHAC':'Wyoming PHACE'}
 
 modelnames={'CLM4':'CLM4','CLM5':'CLM4.5','DAYC':'DAYCENT','CABL':'CABLE','JULE':'JULES',
             'LPJG':'LPJ-GUESS','OCNX':'OCN','TECO':'TECO','ORCH':'ORCHIDEE','GDAY':'GDAY',
@@ -432,6 +432,8 @@ if __name__=='__main__':
     f,axs=plt.subplots(2,3,num='Soil plus litter',clear=True,figsize=figdims)
     f2,axs2=plt.subplots(2,3,num='Soil plus litter diff',clear=True,figsize=figdims)
 
+    elev_amb_soillitter_ratio=soil_litter.reset_index().groupby(['site','co2','model']).last()[0][:,'ELE']/soil_litter.reset_index().groupby(['site','co2','model']).last()[0][:,'AMB'][:]
+
     plot_sites(soil_litter,'Soil + Litter',units='kg C m$^{-2}$',factor=1e-3,ftot=f,fchange=f2,obs=obs_SOC)
     for ax in f2.axes:
         ax.set_ylim(-1,1.6)
@@ -474,6 +476,10 @@ if __name__=='__main__':
     fig,axs=plt.subplots(1,1,num='SOC vs biomass change',clear=True)
     cm=plt.get_cmap('coolwarm')
     norm=plt.matplotlib.colors.Normalize(-20,20)
+    mod_litter_all=[]
+    mod_soc_all=[]
+    obs_litter_all=[]
+    obs_soc_all=[]
     for num in range(len(sites)):
         # ax=fig.add_subplot(2,3,1+num)
         site=sites[num]
@@ -487,14 +493,18 @@ if __name__=='__main__':
             SOC_amb=data_annual['CSOIL'][amb]
             SOC_elev=data_annual['CSOIL'][elev]
             
-            h=axs.plot((litter[elev].values/litter[amb].values-1).mean()*100-(turnover_time[elev]/turnover_time[amb]-1).mean()*100,(soil_litter[elev].values/soil_litter[amb].values-1).mean()*100,site_markers[num],color=mod_colors[modnum],linestyle='None')
+            h=axs.plot((litter[elev].values/litter[amb].values-1).mean()*100,(soil_litter[elev].values/soil_litter[amb].values-1)[-1]*100,site_markers[num],color=mod_colors[modnum],linestyle='None')
+            mod_litter_all.append((litter[elev].values/litter[amb].values-1).mean()*100)
+            mod_soc_all.append((soil_litter[elev].values/soil_litter[amb].values-1)[-1]*100)
             # h2=axs[1].plot((litter[elev].values/litter[amb].values-1).mean()*100-(turnover_time[elev]/turnover_time[amb]-1).mean()*100,(soil_litter[elev].values/soil_litter[amb].values-1).mean()*100,site_markers[num],color=cm(norm((turnover_time[elev].values/turnover_time[amb].values-1).mean()*100)),linestyle='None')
             if num==0:
                 h[0].set_label(mod)
         if site in obs_turnover_time:
-            axs.plot((obs_litter[site]['data_elev']/obs_litter[site]['data_amb']-1).mean()*100-(obs_turnover_time[site]['data_elev']/obs_turnover_time[site]['data_amb']-1).mean()*100,
-                    (obs_SOC[site]['data_elev']/obs_SOC[site]['data_amb']-1).mean()*100-(obs_SOC[site]['data_elev']/obs_SOC[site]['data_amb']-1).iloc[0].mean()*100,site_markers[num],
+            axs.plot((obs_litter[site]['data_elev']/obs_litter[site]['data_amb']-1).mean()*100,
+                    (obs_SOC[site]['data_elev']/obs_SOC[site]['data_amb']-1).iloc[-1]*100-(obs_SOC[site]['data_elev']/obs_SOC[site]['data_amb']-1).iloc[0].mean()*100,site_markers[num],
                     mec='k',mfc='None',linestyle='None',ms=10,label=site)
+            obs_litter_all.append((obs_litter[site]['data_elev']/obs_litter[site]['data_amb']-1).mean()*100)
+            obs_soc_all.append((obs_SOC[site]['data_elev']/obs_SOC[site]['data_amb']-1).iloc[-1]*100-(obs_SOC[site]['data_elev']/obs_SOC[site]['data_amb']-1).iloc[0].mean()*100)
         else:
             axs.plot([],[],site_markers[num],mec='k',mfc='None',linestyle='None',ms=10,label=site)
 
@@ -502,8 +512,12 @@ if __name__=='__main__':
     axs.axvline(0,color='k',ls='--',lw=0.5)
 
     axs.legend(ncol=2)
-    axs.set(title='Change in litter and SOC turnover',xlabel='Litter deposition difference minus turnover time difference (%)',ylabel='SOC difference (%)')
+    axs.set(title='Change in litter deposition and SOC',xlabel='Litter deposition difference (%)',ylabel='SOC difference (%)')
  
+    from scipy.stats import linregress
+    obs_regress=linregress(obs_litter_all,obs_soc_all)
+    mod_regress=linregress(mod_litter_all,mod_soc_all)
+    axs.text(10,60,f'Obs R = {obs_regress.rvalue:1.2f} (p = {obs_regress.pvalue:1.2f})\nMod R = {mod_regress.rvalue:1.2f} (p = {mod_regress.pvalue:1.0e})',fontsize='large')
 
 
     fig,axs=plt.subplots(ncols=4,nrows=3,num='Divided by model',clear=True,figsize=(13,8))
@@ -622,6 +636,43 @@ if __name__=='__main__':
     fig_1_1_litter.suptitle('Litter change: Models vs observations')
     fig_1_1_SOC.suptitle('SOC change: Models vs observations')
     fig_1_1_turnover.suptitle('SOC turnover change: Models vs observations')
+
+    fchange,axs=plt.subplots(2,3,num='Soil plus litter magnitude',clear=True,figsize=figdims)
+    units='kg C m$^{-2}$'
+    factor=1e-3
+    obs=obs_SOC
+    for num in range(len(sites)):
+        ax_change=axs.ravel()[num]
+
+        if obs is not None and sites[num] in obs:
+            obs_df=pandas.DataFrame(obs[sites[num]])
+            if 'err_elev' not in obs_df or not obs_df['err_elev'].any():
+                    ax_change.plot(obs_df['year'],obs_df['data_amb'],c='k',marker='o',mfc='k',mec='k',label='Ambient',ls='--')
+                    ax_change.plot(obs_df['year'],obs_df['data_elev'],c='k',marker='o',mfc='k',mec='k',label='Elevated',ls='-')
+
+            else:
+                marker='o'
+                ax_change.errorbar(obs_df['year'],obs_df['data_amb'],yerr=obs_df['err_amb'],c='k',marker=marker,ls='--',mfc='w',label='Ambient')
+                ax_change.errorbar(obs_df['year'],obs_df['data_elev'],yerr=obs_df['err_elev'],c='k',marker=marker,ls='-',mfc='k',label='Elevated')
+
+        ax_change.set_xlabel('Year')
+        ax_change.set_ylabel('SOC stock (kg C m${-2}$)')
+        
+        ax_change.set_title(sitenames[sites[num]])
+        ax_change.axhline(0,ls='--',lw=0.6,c='k')
+        minyear=1995
+        maxyear=2009
+        if sites[num]=='PHAC':
+            minyear=2004
+            maxyear=2014
+        if obs is not None and sites[num] in obs and len(obs[sites[num]])>0:
+            minyear=min(minyear,np.atleast_1d(obs[sites[num]]['year']).min())
+            maxyear=max(maxyear,np.atleast_1d(obs[sites[num]]['year']).max())
+        ax_change.set_xticks(np.arange(minyear,maxyear+1,2))
+        ax_change.set_xlim(minyear,maxyear)
+        
+
+    fchange.axes[0].legend(fontsize='small',ncol=3)
 
 
 
