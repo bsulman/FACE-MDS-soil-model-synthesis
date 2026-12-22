@@ -3,10 +3,10 @@ import numpy as np
 import matplotlib.pyplot as plt
 
 
-sitenames={'KSCO':'Kennedy Scrub Oak','NDFF':'Nevada Desert','ORNL':'ORNL Sweetgum','DUKE':'Duke Pine',
-            'RHIN':'Rhinelander Aspen','PHAC':'Wyoming PHACE'}
+sitenames={'KSCO':'Kennedy','NDFF':'Nevada','ORNL':'ORNL','DUKE':'Duke',
+            'RHIN':'Rhinelander','PHAC':'PHACE'}
 
-modelnames={'CLM4':'CLM4','CLM5':'CLM4.5','DAYC':'DAYCENT','CABL':'CABLE','JULE':'JULES',
+modelnames={'CLM4':'CLM4.0','CLM5':'CLM4.5','DAYC':'DAYCENT','CABL':'CABLE','JULE':'JULES',
             'LPJG':'LPJ-GUESS','OCNX':'OCN','TECO':'TECO','ORCH':'ORCHIDEE','GDAY':'GDAY',
             'ISAM':'ISAM','SDVM':'SDGVM'}
 
@@ -293,7 +293,7 @@ obs_litter['PHAC']=pandas.DataFrame({'year':PHAC_Mueller_2016['year'][:-1],
 })
 
 
-def plot_sites(var,varname,units='g C m$^{-2}$',factor=1.0,ftot=None,fchange=None,cumsum=False,percentdiff=False,obs=None,corrected_obs=True):
+def plot_sites(var,varname,units='g C m$^{-2}$',factor=1.0,ftot=None,fchange=None,cumsum=False,percentdiff=False,obs=None,corrected_obs=True,only_sites=None):
     if ftot is None:
         ftot,axs_tot=plt.subplots(2,3,num='SOC total',clear=True,figsize=(11,6))
 
@@ -320,7 +320,8 @@ def plot_sites(var,varname,units='g C m$^{-2}$',factor=1.0,ftot=None,fchange=Non
             h=ax.bar(modnum,data_amb.iloc[-1]*factor,color=mod_colors[modnum],width=0.4,label=mod,align='edge')
             ax.bar(modnum+0.4,data_elev.iloc[-1]*factor,color=mod_colors[modnum],hatch='//',edgecolor='k',width=0.4,align='edge')
 
-            year=data_amb.index
+            startyear=data_amb.index[0]
+            year=data_amb.index-startyear
             if percentdiff:
                 ax_change.plot(year,(data_elev.values-data_amb.values)/data_amb.values*100,label=mod,c=mod_colors[modnum])
                 ax_change.set_ylabel('%s difference (%s)'%(varname,'%'))
@@ -342,31 +343,31 @@ def plot_sites(var,varname,units='g C m$^{-2}$',factor=1.0,ftot=None,fchange=Non
                 ax.axhline(np.atleast_1d(obs_df['data_elev'])[-1],ls='-',c='k')
             if 'err_elev' not in obs_df or not obs_df['err_elev'].any():
                 if percentdiff:
-                    ax_change.plot(obs_df['year'],(obs_df['data_elev']-obs_df['data_amb'])/obs_df['data_amb']*100,c='k',marker='o',label='Obs')
+                    ax_change.plot(obs_df['year']-startyear,(obs_df['data_elev']-obs_df['data_amb'])/obs_df['data_amb']*100,c='k',marker='o',label='Obs')
                     if len(obs_df.dropna(subset=['data_elev','data_amb'])['year'])>1 and corrected_obs and obs_df.dropna(subset=['data_elev','data_amb'])['year'].min()<=data_amb.index.min():
-                        ax_change.plot(obs_df['year'],(obs_df['data_elev']-obs_df['data_amb'])/obs_df['data_amb']*100-((obs_df['data_elev']-obs_df['data_amb'])/obs_df['data_amb']*100).iloc[0],mec='k',mfc='w',marker='o',ls='--',c='k',label='Obs minus first year')
+                        ax_change.plot(obs_df['year']-startyear,(obs_df['data_elev']-obs_df['data_amb'])/obs_df['data_amb']*100-((obs_df['data_elev']-obs_df['data_amb'])/obs_df['data_amb']*100).iloc[0],mec='k',mfc='w',marker='o',ls='--',c='k',label='Obs minus first year')
                 else:
-                    ax_change.plot(obs_df['year'],obs_df['data_elev']-obs_df['data_amb'],c='k',marker='o',mfc='w',mec='k',label='Obs',ls='--')
+                    ax_change.plot(obs_df['year']-startyear,obs_df['data_elev']-obs_df['data_amb'],c='k',marker='o',mfc='w',mec='k',label='Obs',ls='--')
                     if len(obs_df.dropna(subset=['data_elev','data_amb'])['year'])>1 and corrected_obs and obs_df.dropna(subset=['data_elev','data_amb'])['year'].min()<=data_amb.index.min():
-                        ax_change.plot(obs_df['year'],obs_df['data_elev']-obs_df['data_amb']-(obs_df['data_elev']-obs_df['data_amb']).iloc[0],mec='k',mfc='k',marker='o',ls='-',c='k',label='Obs minus first year')
+                        ax_change.plot(obs_df['year']-startyear,obs_df['data_elev']-obs_df['data_amb']-(obs_df['data_elev']-obs_df['data_amb']).iloc[0],mec='k',mfc='k',marker='o',ls='-',c='k',label='Obs minus first year')
 
             else:
                 marker='o'
                 if percentdiff:
                     yerr=np.sqrt((obs_df['err_elev']/obs_df['data_elev'])**2+(obs_df['err_amb']/obs_df['data_amb'])**2)*100
-                    ax_change.errorbar(obs_df['year'],(obs_df['data_elev']-obs_df['data_amb'])/obs_df['data_amb']*100,c='k',yerr=yerr,capsize=1.5,marker=marker)
+                    ax_change.errorbar(obs_df['year']-startyear,(obs_df['data_elev']-obs_df['data_amb'])/obs_df['data_amb']*100,c='k',yerr=yerr,capsize=1.5,marker=marker)
                     if len(obs_df.dropna(subset=['data_elev','data_amb'])['year'])>1 and corrected_obs and obs_df.dropna(subset=['data_elev','data_amb'])['year'].min()<=data_amb.index.min():
-                        ax_change.errorbar(obs_df['year'],(obs_df['data_elev']-obs_df['data_amb'])/obs_df['data_amb']*100-((obs_df['data_elev']-obs_df['data_amb'])/obs_df['data_amb']*100).iloc[0],c='k',mfc='w',ls='--',yerr=yerr,capsize=1.5,marker=marker)
+                        ax_change.errorbar(obs_df['year']-startyear,(obs_df['data_elev']-obs_df['data_amb'])/obs_df['data_amb']*100-((obs_df['data_elev']-obs_df['data_amb'])/obs_df['data_amb']*100).iloc[0],c='k',mfc='w',ls='--',yerr=yerr,capsize=1.5,marker=marker)
                 else:
                     yerr=np.sqrt(obs_df['err_elev']**2+obs_df['err_amb']**2)
-                    ax_change.plot(obs_df['year'],obs_df['data_elev']-obs_df['data_amb'],c='0.75',marker=marker,ls='--',mfc='w',mec='0.75',label='Observed')
+                    ax_change.plot(obs_df['year']-startyear,obs_df['data_elev']-obs_df['data_amb'],c='0.25',marker=marker,ls='--',mfc='w',mec='0.25',label='Observed')
                     if len(obs_df['year'])>1:
-                        ax_change.fill_between(obs_df['year'],obs_df['data_elev']-obs_df['data_amb']-yerr/2,obs_df['data_elev']-obs_df['data_amb']+yerr/2,edgecolor='None',facecolor='0.75',alpha=0.25)
+                        ax_change.fill_between(obs_df['year']-startyear,obs_df['data_elev']-obs_df['data_amb']-yerr/2,obs_df['data_elev']-obs_df['data_amb']+yerr/2,edgecolor='None',facecolor='0.75',alpha=0.25)
                     elif len(obs_df['year'])==1:
-                        ax_change.fill_between([obs_df['year'].item()-0.5,obs_df['year'].item()+0.5],obs_df['data_elev']-obs_df['data_amb']-yerr/2,obs_df['data_elev']-obs_df['data_amb']+yerr/2,edgecolor='None',facecolor='0.75',alpha=0.25)
+                        ax_change.fill_between([obs_df['year'].item()-startyear-0.5,obs_df['year'].item()+0.5],obs_df['data_elev']-obs_df['data_amb']-yerr/2,obs_df['data_elev']-obs_df['data_amb']+yerr/2,edgecolor='None',facecolor='0.75',alpha=0.25)
                     if len(obs_df.dropna(subset=['data_elev','data_amb'])['year'])>1 and corrected_obs and obs_df.dropna(subset=['data_elev','data_amb'])['year'].min()<=data_amb.index.min():
-                        ax_change.plot(obs_df['year'],obs_df['data_elev']-obs_df['data_amb']-(obs_df['data_elev']-obs_df['data_amb']).iloc[0],c='k',marker=marker,mfc='k',ls='-',label='Observed (t$_0$ adj.)')
-                        ax_change.fill_between(obs_df['year'],obs_df['data_elev']-obs_df['data_amb']-(obs_df['data_elev']-obs_df['data_amb']).iloc[0]-yerr/2,
+                        ax_change.plot(obs_df['year']-startyear,obs_df['data_elev']-obs_df['data_amb']-(obs_df['data_elev']-obs_df['data_amb']).iloc[0],c='k',marker=marker,mfc='k',ls='-',label='Observed (t$_0$ adj.)')
+                        ax_change.fill_between(obs_df['year']-startyear,obs_df['data_elev']-obs_df['data_amb']-(obs_df['data_elev']-obs_df['data_amb']).iloc[0]-yerr/2,
                                                 obs_df['data_elev']-obs_df['data_amb']-(obs_df['data_elev']-obs_df['data_amb']).iloc[0]+yerr/2,edgecolor='None',facecolor='0.5',alpha=0.25)
 
 
@@ -385,7 +386,7 @@ def plot_sites(var,varname,units='g C m$^{-2}$',factor=1.0,ftot=None,fchange=Non
         if obs is not None and sites[num] in obs and len(obs[sites[num]])>0:
             minyear=min(minyear,np.atleast_1d(obs[sites[num]]['year']).min())
             maxyear=max(maxyear,np.atleast_1d(obs[sites[num]]['year']).max())
-        ax_change.set_xticks(np.arange(minyear,maxyear+1,2))
+        ax_change.set_xticks(np.arange(minyear-startyear,maxyear+1-startyear,2))
 
     fchange.axes[0].legend(fontsize='small',ncol=3)
 
@@ -411,22 +412,38 @@ if __name__=='__main__':
 
     plot_sites('CSOIL','SOC',factor=1e-3,units='kg C m$^{-2}$',obs=obs_SOC)
 
-    markers=['o','s','*','^','x','>']
-    f,ax=plt.subplots(num='CSOIL bias by model',clear=True)
+    # markers=['o','s','*','^','x','>']
+    markers=['o','+','^','x','D','s']
+    f,ax=plt.subplots(num='CSOIL bias by model',ncols=2,clear=True)
     for modnum,mod in enumerate(models):
         for sitenum,site in enumerate(sites):
-            ax.plot(modnum+sitenum*0.05-.05*len(sites)/2,
+            ax[0].plot(modnum+sitenum*0.05-.05*len(sites)/2,
                     data_annual['CSOIL'].loc[site,'AMB',mod].iloc[-1]*1e-3-np.atleast_1d(pandas.DataFrame(obs_SOC[site])['data_amb'])[-1],
                     color=mod_colors[modnum],marker=markers[sitenum],ls='None',ms=7)
         meanbias=data_annual['CSOIL'].loc[:,'AMB',mod].reset_index().groupby('site').last()['CSOIL'].mean()*1e-3-np.mean([np.atleast_1d(obs_SOC[site]['data_amb'])[-1] for site in sites])
-        ax.plot([modnum-0.4,modnum+0.4],[meanbias,meanbias],'-',lw=2.0,color=mod_colors[modnum])
+        ax[0].plot([modnum-0.4,modnum+0.4],[meanbias,meanbias],'-',lw=2.0,color=mod_colors[modnum])
 
-    ax.axhline(0.0,c='k',ls=':',lw=0.5)
-    ax.set_xticks(np.arange(len(models)))
-    ax.set_xticklabels([modelnames[m] for m in models],rotation=90,ha='center')
-    ax.set(ylabel='Model SOC bias (kg C m$^{-2}$)')
-    ax.legend(labels=[sitenames[site] for site in sites]+['Mean'])
+        for sitenum,site in enumerate(sites):
+            ax[1].plot(modnum+sitenum*0.05-.05*len(sites)/2,
+                    (data_annual['CSOIL'].loc[site,'AMB',mod].iloc[-1]*1e-3-np.atleast_1d(pandas.DataFrame(obs_SOC[site])['data_amb'])[-1])/np.atleast_1d(pandas.DataFrame(obs_SOC[site])['data_amb'])[-1]*100,
+                    color=mod_colors[modnum],marker=markers[sitenum],ls='None',ms=7)
 
+        meanbias=np.array([data_annual['CSOIL'].loc[site,'AMB',mod].iloc[-1]*1e-3-np.atleast_1d(pandas.DataFrame(obs_SOC[site])['data_amb'])[-1] for site in sites]).mean()/np.array([np.atleast_1d(pandas.DataFrame(obs_SOC[site])['data_amb'])[-1] for site in sites]).mean()*100
+        ax[1].plot([modnum-0.4,modnum+0.4],[meanbias,meanbias],'-',lw=2.0,color=mod_colors[modnum])
+
+    ax[0].axhline(0.0,c='k',ls=':',lw=0.5)
+    ax[0].set_xticks(np.arange(len(models)))
+    ax[0].set_xticklabels([modelnames[m] for m in models],rotation=90,ha='center')
+    ax[0].set(ylabel='Model SOC bias (kg C m$^{-2}$)')
+    ax[0].set_title('Model bias')
+    ax[1].set_title('Model percent bias')
+    ax[1].axhline(0.0,c='k',ls=':',lw=0.5)
+    ax[1].set_xticks(np.arange(len(models)))
+    ax[1].set_xticklabels([modelnames[m] for m in models],rotation=90,ha='center')
+    ax[1].set(ylabel='Model SOC bias (%)')
+    ax[0].legend(labels=[sitenames[site] for site in sites]+['Mean'])
+    ax[0].set_title('(a)',loc='left')
+    ax[1].set_title('(b)',loc='left')
     
     soil_litter=data_annual['CSOIL'].fillna(0.0)+data_annual['CFLIT'].fillna(0.0)+data_annual['CCLITB'].fillna(0.0)
     f,axs=plt.subplots(2,3,num='Soil plus litter',clear=True,figsize=figdims)
@@ -434,12 +451,23 @@ if __name__=='__main__':
 
     elev_amb_soillitter_ratio=soil_litter.reset_index().groupby(['site','co2','model']).last()[0][:,'ELE']/soil_litter.reset_index().groupby(['site','co2','model']).last()[0][:,'AMB'][:]
 
-    plot_sites(soil_litter,'Soil + Litter',units='kg C m$^{-2}$',factor=1e-3,ftot=f,fchange=f2,obs=obs_SOC)
+    plot_sites(soil_litter,'SOC',units='kg C m$^{-2}$',factor=1e-3,ftot=f,fchange=f2,obs=obs_SOC)
     for ax in f2.axes:
         ax.set_ylim(-1,1.6)
+        ax.set_xlim((-1.2,11.2))
+        ax.set_xticks(np.arange(-1,12))
+        ax.set_xlabel('Year of treatment')
     for ax in f.axes:
         ax.set_ylim(0.1,17)
         ax.set_yscale('linear')
+
+    f.axes[1].text(1.0,17.5,f"{soil_litter.loc['DUKE','AMB','CLM5'].iloc[-1]*1e-3:1.1f}",ha='right',color=mod_colors[models.index('CLM5')])
+    f.axes[1].text(1.8,17.5,f"{soil_litter.loc['DUKE','ELE','CLM5'].iloc[-1]*1e-3:1.1f}",ha='left',color=mod_colors[models.index('CLM5')])
+    f.axes[2].text(1.0,17.5,f"{soil_litter.loc['RHIN','AMB','CLM5'].iloc[-1]*1e-3:1.1f}",ha='right',color=mod_colors[models.index('CLM5')])
+    f.axes[2].text(1.8,17.5,f"{soil_litter.loc['RHIN','ELE','CLM5'].iloc[-1]*1e-3:1.1f}",ha='left',color=mod_colors[models.index('CLM5')])
+    f.axes[4].text(11.0,17.5,f"{soil_litter.loc['PHAC','AMB','SDVM'].iloc[-1]*1e-3:1.1f}",ha='right',color=mod_colors[models.index('SDVM')])
+    f.axes[4].text(11.8,17.5,f"{soil_litter.loc['PHAC','ELE','SDVM'].iloc[-1]*1e-3:1.1f}",ha='left',color=mod_colors[models.index('SDVM')])
+
 
     litter=data_annual['CLLFALL'].fillna(0.0)+data_annual['CFRLIN'].fillna(0.0)+data_annual['CCRLIN'].fillna(0.0)+data_annual['CWIN'].fillna(0.0)
 
@@ -498,15 +526,15 @@ if __name__=='__main__':
             mod_soc_all.append((soil_litter[elev].values/soil_litter[amb].values-1)[-1]*100)
             # h2=axs[1].plot((litter[elev].values/litter[amb].values-1).mean()*100-(turnover_time[elev]/turnover_time[amb]-1).mean()*100,(soil_litter[elev].values/soil_litter[amb].values-1).mean()*100,site_markers[num],color=cm(norm((turnover_time[elev].values/turnover_time[amb].values-1).mean()*100)),linestyle='None')
             if num==0:
-                h[0].set_label(mod)
+                h[0].set_label(modelnames[mod])
         if site in obs_turnover_time:
             axs.plot((obs_litter[site]['data_elev']/obs_litter[site]['data_amb']-1).mean()*100,
                     (obs_SOC[site]['data_elev']/obs_SOC[site]['data_amb']-1).iloc[-1]*100-(obs_SOC[site]['data_elev']/obs_SOC[site]['data_amb']-1).iloc[0].mean()*100,site_markers[num],
-                    mec='k',mfc='None',linestyle='None',ms=10,label=site)
+                    mec='k',mfc='None',linestyle='None',ms=8,label=sitenames[site])
             obs_litter_all.append((obs_litter[site]['data_elev']/obs_litter[site]['data_amb']-1).mean()*100)
             obs_soc_all.append((obs_SOC[site]['data_elev']/obs_SOC[site]['data_amb']-1).iloc[-1]*100-(obs_SOC[site]['data_elev']/obs_SOC[site]['data_amb']-1).iloc[0].mean()*100)
-        else:
-            axs.plot([],[],site_markers[num],mec='k',mfc='None',linestyle='None',ms=10,label=site)
+        # else:
+        #     axs.plot([],[],site_markers[num],mec='k',mfc='None',linestyle='None',ms=10,label=site)
 
     axs.axhline(0,color='k',ls='--',lw=0.5)
     axs.axvline(0,color='k',ls='--',lw=0.5)
@@ -514,10 +542,14 @@ if __name__=='__main__':
     axs.legend(ncol=2)
     axs.set(title='Change in litter deposition and SOC',xlabel='Litter deposition difference (%)',ylabel='SOC difference (%)')
  
+    litter_pctchange_mod=(litter.groupby(['site','co2','model']).mean()[:,'ELE',:]/litter.groupby(['site','co2','model']).mean()[:,'AMB',:]-1)*100
+    soc_pctchange_mod=(soil_litter.groupby(['site','co2','model']).last()[:,'ELE',:]/soil_litter.groupby(['site','co2','model']).last()[:,'AMB',:]-1)*100
+    pandas.DataFrame({'Litter_percent_change':litter_pctchange_mod,'SOC_percent_change':soc_pctchange_mod}).to_csv('Litter_SOC_change.csv')
+
     from scipy.stats import linregress
     obs_regress=linregress(obs_litter_all,obs_soc_all)
     mod_regress=linregress(mod_litter_all,mod_soc_all)
-    axs.text(10,60,f'Obs R = {obs_regress.rvalue:1.2f} (p = {obs_regress.pvalue:1.2f})\nMod R = {mod_regress.rvalue:1.2f} (p = {mod_regress.pvalue:1.0e})',fontsize='large')
+    # axs.text(10,60,f'Obs R = {obs_regress.rvalue:1.2f} (p = {obs_regress.pvalue:1.2f})\nMod R = {mod_regress.rvalue:1.2f} (p = {mod_regress.pvalue:1.0e})',fontsize='large')
 
 
     fig,axs=plt.subplots(ncols=4,nrows=3,num='Divided by model',clear=True,figsize=(13,8))

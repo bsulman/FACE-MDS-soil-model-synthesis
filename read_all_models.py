@@ -680,7 +680,7 @@ a[0].legend(loc='upper left')
 for num,site in enumerate(sites_prot):
     a['x'].bar(num,obs_protfrac[site],color='k')
     a['x'].plot(num,obs_protfrac[site]-0.1,marker=site_markers[num],c='0.5',ms=10.0)
-a['x'].set_xticks(numpy.arange(len(sites_prot)),sites_prot)
+a['x'].set_xticks(numpy.arange(len(sites_prot)),['ORNL','Duke','Rhinelander','Kennedy'])
 a['x'].set(ylim=(0,1),title='(g) Meas. MAOM fraction',ylabel='Fraction of SOC')
 # a['x'].set_title('(g)',loc='left')
 
